@@ -1167,6 +1167,23 @@ function setupQualityReview(){
     const u=data.usage[i];
     panel.append(element('p',(i?'Predchádzajúci':'Posledný')+' týždeň · kladné skóre '+(w.positive||0)+' / '+(w.n||0)+' · merané behy '+u.cases+' · vstup bez cache '+u.uncached+' · výstup '+u.output+' tokenov'));
    }
+   const labels={simple:'Jednoduché',standard:'Bežné',complex:'Zložité'};
+   for(const [tier,x] of Object.entries(data.efficiency||{})){
+    if(!Object.hasOwn(labels,tier))continue;
+    panel.append(element('p',labels[tier]+' · '+x.n+' behov za 14 dní · medián '+x.median+' tokenov bez cache · '+x.median_seconds+' s · nad rozpočtom '+x.budget+' tokenov '+x.over+'× · anomálie '+(x.anomalies??'málo dát')));
+   }
+   const f=data.follow;
+   if(f&&Number.isInteger(f.positive))panel.append(element('p','Po troch výmenách · pozitívne '+f.positive+' · neutrálne '+f.neutral+' · preveriť '+f.caution+' · neúplné '+f.incomplete));
+   if(data.manual){
+    const m=data.manual;
+    panel.append(element('strong','Autorstvo · zostáva '+data.manual_count),element('p',new Date(m.at*1000).toLocaleString('sk-SK')+' · '+m.text,'context'));
+    const controls=element('div',undefined,'decision-buttons');
+    for(const authored of [true,false]){
+     const b=element('button',authored?'Napísal som sám':'Vynechať','secondary');b.type='button';
+     b.onclick=()=>loadReview({manual_id:m.id,authored});controls.append(b);
+    }
+    panel.append(controls);
+   }
    const c=data.card;
    if(!c){panel.append(element('p','Všetky dostupné dvojice sú vyhodnotené'));return}
    panel.append(element('strong','Zostáva '+data.remaining+' · hodnotenie nič neodošle kontaktom'));
