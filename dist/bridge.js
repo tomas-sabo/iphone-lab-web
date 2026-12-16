@@ -839,6 +839,14 @@ async function readProgress(){
   const batchOk=['current_batch_total','current_batch_sent','current_batch_resolved','current_batch_in_resolution'].every(k=>Number.isSafeInteger(p[k])&&p[k]>=0)&&p.current_batch_resolved<=p.current_batch_total;
   if(Number.isSafeInteger(p.messages_sent_overall)&&p.messages_sent_overall>=0){
    $('tinder-overall-count').textContent=`Odoslané celkovo: ${p.messages_sent_overall}`;
+   const q=p.quality_v4;
+   if(q&&['at','ui_pairs','ui_differences','weekly_alerts','personal'].every(k=>Number.isSafeInteger(q[k])&&q[k]>=0)&&Math.abs(Date.now()/1000-q.at)<172800){
+     const check=q.ui_pairs?`Porovnané reakcie ${q.ui_pairs}, rozdiely ${q.ui_differences}`:'Zhoda reakcií s aplikáciou zatiaľ neoverená';
+     $('tinder-overall-count').append(element('small',` · ${check} · Vlastné vzorky ${q.personal} · Týždenné upozornenia ${q.weekly_alerts}`));
+   }
+   if(q&&['at','hearts','likes','reviews','verified'].every(k=>Number.isSafeInteger(q[k])&&q[k]>=0)&&Math.abs(Date.now()/1000-q.at)<172800){
+     $('tinder-overall-count').append(element('small',` · História TI (${new Date(q.at*1000).toLocaleString('sk-SK')}) · ❤️ na správe ${q.hearts} · všeobecné lajky ${q.likes} · možné opakovania ${q.reviews} · hodnotené odpovede RAFI ${q.verified}`));
+   }
    $('tinder-overall-meter').max=Math.max(1,p.messages_sent_overall+(batchOk?p.current_batch_in_resolution:0));$('tinder-overall-meter').value=p.messages_sent_overall;
   }else $('tinder-overall-count').textContent='Celkový údaj zatiaľ nie je dostupný.';
   $('tinder-count').textContent=batchOk?(p.current_batch_source==='manual'?`Aktuálna várka: ${p.current_batch_sent} / ${p.current_batch_total} odoslaných`:`Aktuálna várka: ${p.current_batch_resolved} / ${p.current_batch_total} vybavených`):'Údaj o aktuálnej várke zatiaľ nie je dostupný.';
