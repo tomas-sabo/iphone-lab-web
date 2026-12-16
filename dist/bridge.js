@@ -850,7 +850,7 @@ async function readProgress(){
    $('tinder-overall-count').textContent=`Odoslané celkovo: ${p.messages_sent_overall}`;
    const q=p.quality_v4;
    if(Array.isArray(p.technical_alerts)){
-    const why={unchanged:'nezmenená história',no_live_history:'bez histórie chatu',unverified:'neoverená história'};
+    const why={unchanged:'nezmenená história · prever posledný návrh a limit pokusov',no_live_history:'bez histórie · over, či zhoda ešte existuje',unverified:'neoverená história · obnov posledné správy a skontroluj autora'};
     for(const a of p.technical_alerts){
      if(!a||!['intro','reply'].includes(a.kind)||!Object.hasOwn(why,a.reason)||!/^[a-f0-9]{10}$/.test(a.ref)||!Number.isSafeInteger(a.hours)||a.hours<0)continue;
      $('tinder-overall-count').append(element('p',`Technická kontrola · ${a.kind==='intro'?'úvodná správa':'odpoveď'} · ${a.hours} h · ${why[a.reason]} · ${a.ref}`));
@@ -1152,3 +1152,35 @@ async function enablePush(){
 }
 $('push-enable')?.addEventListener?.('click',enablePush);
 preparePush().catch(()=>{if($('push-status'))$('push-status').textContent='Upozornenia sa zatiaľ nepodarilo pripraviť. Skús Aktualizovať.'});
+
+function setupQualityReview(){
+ const open=$('quality-open'),panel=$('quality-panel');
+ if(!open||!panel)return;
+ let pending=false;
+ async function loadReview(ballot){
+  if(pending)return;
+  pending=true;open.disabled=true;panel.hidden=false;panel.textContent='Načítavam…';
+  try{
+   const data=await vpnFetch('/quality-review',ballot?{method:'PUT',body:JSON.stringify(ballot)}:{});
+   panel.replaceChildren();
+   for(const [i,w] of data.weeks.entries()){
+    const u=data.usage[i];
+    panel.append(element('p',(i?'Predchádzajúci':'Posledný')+' týždeň · kladné skóre '+(w.positive||0)+' / '+(w.n||0)+' · merané behy '+u.cases+' · vstup bez cache '+u.uncached+' · výstup '+u.output+' tokenov'));
+   }
+   const c=data.card;
+   if(!c){panel.append(element('p','Všetky dostupné dvojice sú vyhodnotené'));return}
+   panel.append(element('strong','Zostáva '+data.remaining+' · hodnotenie nič neodošle kontaktom'));
+   for(const line of c.history)panel.append(element('p',line,'context'));
+   panel.append(element('p','A · '+c.a),element('p','B · '+c.b));
+   const group=element('div',undefined,'decision-buttons');
+   ['Lepšia A','Lepšia B','Rovnako','Ani jedna'].forEach((label,choice)=>{
+    const b=element('button',label,'secondary');b.type='button';
+    b.onclick=()=>loadReview({id:c.id,choice});group.append(b);
+   });
+   panel.append(group);
+  }catch(e){panel.textContent='Hodnotenie sa nepodarilo overiť. Zavri panel a znova ho otvor cez VPN.'}
+  finally{pending=false;open.disabled=false;open.textContent='Zavrieť hodnotenie'}
+ }
+ open.onclick=()=>{if(panel.hidden)loadReview();else{panel.replaceChildren();panel.hidden=true;open.textContent='Kvalita · týždenný prehľad a A/B'}};
+}
+setupQualityReview();
