@@ -840,6 +840,11 @@ async function readProgress(){
   if(Number.isSafeInteger(p.messages_sent_overall)&&p.messages_sent_overall>=0){
    $('tinder-overall-count').textContent=`Odoslané celkovo: ${p.messages_sent_overall}`;
    const q=p.quality_v4;
+   if(q&&['at','streaks','one_sided','links','live_cases','live_calls','uncached','live_ms'].every(k=>Number.isSafeInteger(q[k])&&q[k]>=0)&&Math.abs(Date.now()/1000-q.at)<172800){
+     const n=q.live_cases;
+     const usage=n?`Merané odpovede ${n} · priemer ${(q.live_calls/n).toFixed(2)} volaní · ${Math.round(q.uncached/n)} tokenov bez cache · ${(q.live_ms/n/1000).toFixed(1)} s`:'Čaká sa na merania šiestej etapy';
+     $('tinder-overall-count').append(element('small',` · ${usage} · História s otázkou a reakciou ${q.links} · Série otázok ${q.streaks} · Možná jednostrannosť ${q.one_sided}`));
+   }
    if(q&&['at','ui_pairs','ui_differences','weekly_alerts','personal'].every(k=>Number.isSafeInteger(q[k])&&q[k]>=0)&&Math.abs(Date.now()/1000-q.at)<172800){
      const check=q.ui_pairs?`Porovnané reakcie ${q.ui_pairs}, rozdiely ${q.ui_differences}`:'Zhoda reakcií s aplikáciou zatiaľ neoverená';
      $('tinder-overall-count').append(element('small',` · ${check} · Vlastné vzorky ${q.personal} · Týždenné upozornenia ${q.weekly_alerts}`));
