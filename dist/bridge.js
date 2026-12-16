@@ -245,6 +245,15 @@ function render(){
     card.append(controls);
     const label=element('label','Tvoje vyjadrenie');label.htmlFor='comment-'+r.id;
     const input=element('textarea');input.id=label.htmlFor;input.rows=3;input.maxLength=3000;input.placeholder='Napíš odpoveď alebo doplnenie…';input.value=drafts.get(r.id)||'';input.disabled=working;input.oninput=()=>{drafts.set(r.id,input.value);saveRequestDrafts();syncBadge()};
+    if(r.source==='tinder'&&r.kind!=='work_file'){
+     const styles=element('div',undefined,'decision-buttons');
+     for(const v of ['Kratšie','Bez otázky','Bez oslovenia','Bez emoji','Neopakuj tému']){
+      const b=element('button',v,'secondary');b.type='button';b.disabled=working;
+      b.onclick=()=>{if(!input.value.trim()){input.value=v;input.oninput()}else{input.focus()}};
+      styles.append(b);
+     }
+     card.append(element('small','Oprava štýlu vyplní prázdne vyjadrenie. Pred odoslaním ho môžeš upraviť.'),styles);
+    }
     const send=element('button','Odoslať vyjadrenie','secondary');send.type='button';send.disabled=working;send.onclick=()=>decide(item,'commented',input.value,null,true);
     const feedback=element('p',decisionMessages.get(r.id)||'','hint');feedback.id='operator-feedback-'+r.id;feedback.setAttribute?.('role','status');const box=element('div',undefined,'comment-box');box.append(label,input,send,feedback,element('small','Vyjadrenie odošle odpoveď zdroju. Neznamená schválenie akcie.'));card.append(box);
    }
@@ -840,9 +849,19 @@ async function readProgress(){
   if(Number.isSafeInteger(p.messages_sent_overall)&&p.messages_sent_overall>=0){
    $('tinder-overall-count').textContent=`Odoslané celkovo: ${p.messages_sent_overall}`;
    const q=p.quality_v4;
+   if(Array.isArray(p.technical_alerts)){
+    const why={unchanged:'nezmenená história',no_live_history:'bez histórie chatu',unverified:'neoverená história'};
+    for(const a of p.technical_alerts){
+     if(!a||!['intro','reply'].includes(a.kind)||!Object.hasOwn(why,a.reason)||!/^[a-f0-9]{10}$/.test(a.ref)||!Number.isSafeInteger(a.hours)||a.hours<0)continue;
+     $('tinder-overall-count').append(element('p',`Technická kontrola · ${a.kind==='intro'?'úvodná správa':'odpoveď'} · ${a.hours} h · ${why[a.reason]} · ${a.ref}`));
+    }
+   }
+   if(q&&['at','up','flat','down','switches','multiple','edits'].every(k=>Number.isSafeInteger(q[k])&&q[k]>=0)&&Math.abs(Date.now()/1000-q.at)<172800){
+    $('tinder-overall-count').append(element('small',` · Vývoj hodnotenia po kontaktoch ↑ ${q.up} → ${q.flat} ↓ ${q.down} · Preveriť zmenu témy ${q.switches} · Krátke odpovede na viac otázok ${q.multiple} · Overené vyjadrenia ${q.edits}`));
+   }
    if(q&&['at','streaks','one_sided','links','live_cases','live_calls','uncached','live_ms'].every(k=>Number.isSafeInteger(q[k])&&q[k]>=0)&&Math.abs(Date.now()/1000-q.at)<172800){
      const n=q.live_cases;
-     const usage=n?`Merané odpovede ${n} · priemer ${(q.live_calls/n).toFixed(2)} volaní · ${Math.round(q.uncached/n)} tokenov bez cache · ${(q.live_ms/n/1000).toFixed(1)} s`:'Čaká sa na merania šiestej etapy';
+     const usage=n?`Merané odpovede ${n} · priemer ${(q.live_calls/n).toFixed(2)} volaní · ${Math.round(q.uncached/n)} tokenov bez cache · ${(q.live_ms/n/1000).toFixed(1)} s`:'Čaká sa na merania';
      $('tinder-overall-count').append(element('small',` · ${usage} · História s otázkou a reakciou ${q.links} · Série otázok ${q.streaks} · Možná jednostrannosť ${q.one_sided}`));
    }
    if(q&&['at','ui_pairs','ui_differences','weekly_alerts','personal'].every(k=>Number.isSafeInteger(q[k])&&q[k]>=0)&&Math.abs(Date.now()/1000-q.at)<172800){
